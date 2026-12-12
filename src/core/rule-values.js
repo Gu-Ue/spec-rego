@@ -49,24 +49,28 @@ export function isDynamic(term) {
   return term.kind === 'ObjectTerm' ? term.entries.flat().some(isDynamic) : true;
 }
 
-function* headValuesFrom(terms, order, i, env, known) {
+function* headValuesFrom(terms, order, i, env, known, accepts) {
   if (i === order.length) {
-    yield terms.map((term) => known.get(term));
+    yield known.slice();
     return;
   }
-  for (const [value, e] of evaluate(order[i], env)) {
-    known.set(order[i], value);
-    yield* headValuesFrom(terms, order, i + 1, e, known);
+  const index = order[i];
+  for (const [value, e] of evaluate(terms[index], env)) {
+    if (!accepts(index, value)) continue;
+    known[index] = value;
+    yield* headValuesFrom(terms, order, i + 1, e, known, accepts);
   }
 }
 
 /**
  * Every list of the values of a head's terms `terms` under the body's answer `env`: the dynamic terms run first, in
  * order, each binding what it binds (`p[k] := input.o[k]` binds `k` by its value), then the others are read.
+ * A lookup can reject a key as soon as it is known, before evaluating further terms.
  */
-export function headValues(terms, env) {
-  const order = [...terms.filter(isDynamic), ...terms.filter((term) => !isDynamic(term))];
-  return headValuesFrom(terms, order, 0, env, new Map());
+export function headValues(terms, env, accepts = () => true) {
+  const first = [], last = [];
+  terms.forEach((term, index) => (isDynamic(term) ? first : last).push(index));
+  return headValuesFrom(terms, first.concat(last), 0, env, [], accepts);
 }
 
 /** Adds the pair to `byKey` (keyOf of a key -> [key, value]): a key given two different values is OPA's conflict. */

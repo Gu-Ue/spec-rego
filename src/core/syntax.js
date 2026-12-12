@@ -34,6 +34,7 @@ export const INFIX = Object.freeze(
       [40, ['&']],
       [50, ['+', '-']],
       [60, ['*', '/', '%']],
+      [70, ['.']],
     ].flatMap(([power, ops]) => ops.map((op) => [op, Object.freeze({ power, builtin: infixBuiltin(op) })])),
   ),
 );

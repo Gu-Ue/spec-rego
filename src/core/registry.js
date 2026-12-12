@@ -52,19 +52,30 @@ export function defineSyntax(table, key, parse) {
   define(table, key, parse);
 }
 
+const syntaxWrappers = new Map();
+
+/** Interpose on syntax dispatch, for tokens whose role depends on parser lookahead. */
+export function wrapSyntax(table, wrap) {
+  const previous = syntaxWrappers.get(table);
+  syntaxWrappers.set(table, previous ? (key, fn) => wrap(key, previous(key, fn)) : wrap);
+}
+
 /** The parse function under `key` in `table`, or undefined. */
-export const syntaxOf = (table, key) => read(table, key);
+export function syntaxOf(table, key) {
+  const entry = read(table, key);
+  const wrap = syntaxWrappers.get(table);
+  return wrap ? wrap(key, entry) : entry;
+}
 
 /** Registers the evaluator of AST nodes of `kind`. */
 export const defineNode = (kind, evaluate) => define('node', kind, evaluate);
 
 /** The evaluator of `kind`, or undefined. */
 export const nodeOf = (kind) => {
-  const fn = read('node', kind);
+  let fn = read('node', kind);
   if (kind === 'Ref' && fn !== undefined) {
-    const obj = read('rule', 'object');
-    if (obj !== null && typeof obj === 'object' && typeof obj.wrapRef === 'function') {
-      return obj.wrapRef(fn);
+    for (const entry of tables.get('rule').values()) {
+      if (entry.wrapRef) fn = entry.wrapRef(fn);
     }
   }
   return fn;

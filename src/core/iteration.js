@@ -78,7 +78,8 @@ export function ready(terms, env, evaluate) {
 const everyValue = (ref) => (
   { kind: 'Expr', term: { kind: 'ArrayTerm', items: [ref], text: ref.text }, negated: false, with: [], text: ref.text });
 
-const termsOfHead = (rule) => [...rule.ref.path, rule.kind === 'set' ? rule.key : null, rule.value].filter((term) => term !== null);
+const termsOfHead = (rule) => (
+  [...rule.ref.path, rule.kind === 'object' ? null : rule.key, rule.value].filter((term) => term !== null));
 
 // Ends the body of every rule of the parsed `program`, of its `else` branches too, with the literals `more(terms, rule)`.
 function endBodies(program, more) {
