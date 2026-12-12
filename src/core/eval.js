@@ -219,8 +219,11 @@ function* evalWith(literal, env) {
       if (path.includes(undefined)) continue;
       let next;
       if (target.head.name === 'input') next = ctx.derive({ input: setAtPath(ctx.input, path, v) });
-      else if (target.head.name === 'data') next = ctx.derive({ data: setAtPath(ctx.data, path, v) });
-      else continue;
+      else if (target.head.name === 'data') {
+        // A virtual document at this path is replaced, even when the new value is an empty object.
+        const overrides = { ...ctx.overrides, dataPath: path };
+        next = ctx.derive({ data: setAtPath(ctx.data, path, v), overrides });
+      } else continue;
       yield* apply(index + 1, next, e2);
     }
   }
